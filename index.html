@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хинкалыч — Меню</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Nunito', sans-serif;
+  background: #FAF5EE;
+  color: #1a1a1a;
+}
+
+/* ─── HEADER ─── */
+.header {
+  height: 64px;
+  background: #fff;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(0,0,0,.07);
+  position: relative;
+  z-index: 10;
+}
+.logo { font-size: 22px; font-weight: 900; color: #8B1A1A; letter-spacing: -.5px; }
+.header-right { display: flex; align-items: center; gap: 16px; font-size: 14px; font-weight: 700; color: #888; }
+
+/* ─── PAGE ─── */
+.page {
+  display: flex;
+  height: calc(100vh - 64px);
+  overflow: hidden;
+  position: relative;
+}
+
+/* ─── MENU COLUMN ─── */
+.menu-col {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 28px 32px 40px;
+  scrollbar-width: thin;
+  scrollbar-color: #DDD6CA transparent;
+  transition: opacity .4s ease;
+}
+.page.expanded .menu-col {
+  opacity: .4;
+  pointer-events: none;
+}
+
+/* ─── CART PANEL ─── */
+/* Starts at 360px, expands to cover ~75% of viewport */
+.cart-panel {
+  flex-shrink: 0;
+  display: flex;
+  width: 360px;
+  background: #fff;
+  box-shadow: -3px 0 20px rgba(0,0,0,.09);
+  transition: width .45s cubic-bezier(.4,0,.2,1),
+              border-radius .45s cubic-bezier(.4,0,.2,1),
+              box-shadow .45s cubic-bezier(.4,0,.2,1);
+  overflow: hidden;
+  position: relative;
+}
+.cart-panel.expanded {
+  width: 75vw;
+  border-radius: 20px 0 0 20px;
+  box-shadow: -8px 0 48px rgba(0,0,0,.18);
+}
+
+/* ─── UPSELL COLUMN (hidden by default) ─── */
+.upsell-col {
+  width: 0;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #FAF5EE;
+  border-right: 1.5px solid #EEE7D9;
+  transition: width .45s cubic-bezier(.4,0,.2,1);
+  display: flex;
+  flex-direction: column;
+}
+.cart-panel.expanded .upsell-col {
+  width: 60%; /* 60% of cart-panel */
+}
+
+/* inner keeps fixed width = target size to prevent content squish during animation */
+.upsell-inner {
+  width: calc(75vw * .6);
+  min-width: calc(75vw * .6);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.upsell-head {
+  padding: 20px 24px 16px;
+  border-bottom: 1.5px solid #EEE7D9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.upsell-head-title { font-size: 18px; font-weight: 900; }
+
+/* collapse arrow inside upsell */
+.collapse-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.1);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  color: #555;
+  transition: background .2s, transform .2s;
+  line-height: 1;
+}
+.collapse-btn:hover { background: #8B1A1A; color: #fff; transform: scale(1.08); }
+
+.upsell-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  scrollbar-width: thin;
+  scrollbar-color: #DDD6CA transparent;
+}
+
+/* ─── UPSELL PROMO BANNER ─── */
+.promo-banner {
+  background: linear-gradient(135deg, #8B1A1A 0%, #C0392B 100%);
+  border-radius: 18px;
+  padding: 20px 24px;
+  color: #fff;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.promo-emoji { font-size: 48px; flex-shrink: 0; }
+.promo-text h3 { font-size: 16px; font-weight: 900; margin-bottom: 4px; }
+.promo-text p { font-size: 13px; opacity: .85; line-height: 1.4; }
+.promo-badge {
+  margin-left: auto;
+  background: rgba(255,255,255,.2);
+  border: 1.5px solid rgba(255,255,255,.4);
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background .2s;
+}
+.promo-badge:hover { background: rgba(255,255,255,.3); }
+
+/* ─── UPSELL RECO GRID ─── */
+.reco-section-title {
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 14px;
+  color: #1a1a1a;
+}
+.reco-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.rg-card {
+  background: #fff;
+  border: 1.5px solid #EEE7D9;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+  cursor: default;
+}
+.rg-card:hover { border-color: #C0392B; box-shadow: 0 4px 16px rgba(0,0,0,.1); transform: translateY(-2px); }
+.rg-card.added { border-color: #8B1A1A; background: #FEF5F5; }
+
+.rg-img {
+  width: 100%;
+  aspect-ratio: 1.2;
+  background: linear-gradient(135deg, #F7E8D4, #EDD5B0);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px;
+  line-height: 1;
+}
+.rg-body { padding: 8px 10px 10px; }
+.rg-name { font-size: 12px; font-weight: 800; line-height: 1.3; margin-bottom: 6px; }
+.rg-foot { display: flex; align-items: center; justify-content: space-between; }
+.rg-price { font-size: 12px; font-weight: 700; color: #888; }
+.rg-add {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: #8B1A1A;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  transition: all .2s;
+  line-height: 1;
+}
+.rg-add:hover { background: #6d1515; transform: scale(1.1); }
+.rg-add.added { background: #2e9e59; }
+
+/* ─── CART COLUMN ─── */
+.cart-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+/* ─── CART COLUMN HEADER (arrow button lives here) ─── */
+.cart-col-head {
+  padding: 16px 20px;
+  border-bottom: 1.5px solid #F0EAE0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* THE arrow expand button at top of cart */
+.expand-btn {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: #F5F0E8;
+  border: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  color: #8B1A1A;
+  transition: background .2s, transform .2s;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.expand-btn:hover { background: #8B1A1A; color: #fff; transform: scale(1.08); }
+
+/* hide expand btn when upsell is open */
+.cart-panel.expanded .expand-btn { display: none; }
+
+.cart-col-title { font-size: 18px; font-weight: 900; flex: 1; }
+.cart-col-badge {
+  background: #8B1A1A;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  border-radius: 20px;
+  padding: 3px 10px;
+}
+
+/* ─── CART SCROLL ─── */
+.cart-scroll {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #DDD6CA transparent;
+}
+
+/* ─── GIFT PROGRESS ─── */
+.gift-bar {
+  margin: 14px;
+  background: #FFF8ED;
+  border: 1.5px solid #FFDFA0;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.gift-bar-title { font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+.gift-bar-sub { font-size: 12px; color: #888; margin-bottom: 8px; }
+.gift-bar-sub a { color: #8B1A1A; font-weight: 700; text-decoration: none; }
+.gift-bar-sub a:hover { text-decoration: underline; }
+.progress-track { height: 7px; background: #EEE7D9; border-radius: 8px; overflow: hidden; }
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8B1A1A, #C0392B);
+  border-radius: 8px;
+  transition: width .5s ease;
+}
+
+.gift-ok {
+  display: none;
+  margin: 14px;
+  background: #F0FFF5;
+  border: 1.5px solid #A8D5B5;
+  border-radius: 14px;
+  padding: 12px 14px;
+  align-items: center;
+  gap: 10px;
+  animation: popIn .3s ease;
+}
+.gift-ok.show { display: flex; }
+.gift-ok h4 { font-size: 13px; font-weight: 800; color: #1A6B3A; }
+.gift-ok p  { font-size: 12px; color: #4A9B6A; margin-top: 1px; }
+
+/* ─── CART ITEMS ─── */
+.cart-items { padding: 0 14px; }
+
+.c-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #F5F0E8;
+  animation: slideIn .25s ease;
+}
+.c-item:last-child { border-bottom: none; }
+
+.c-item.gift {
+  background: #FFF8ED;
+  border: 1.5px dashed #FFD070;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 2px;
+}
+
+.c-img {
+  width: 52px; height: 52px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #F7E8D4, #EDD5B0);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+.c-info { flex: 1; min-width: 0; }
+.c-name { font-size: 12px; font-weight: 700; line-height: 1.3; margin-bottom: 2px; }
+.c-price { font-size: 12px; color: #bbb; }
+
+.gift-tag {
+  display: inline-block;
+  background: #FFE0A0;
+  color: #8B6000;
+  font-size: 9px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  margin-bottom: 3px;
+}
+
+.c-ctrl { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.c-btn {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 2px solid #E4DDD3;
+  background: #fff;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 700;
+  color: #8B1A1A;
+  display: flex; align-items: center; justify-content: center;
+  line-height: 1;
+  transition: all .15s;
+}
+.c-btn:hover { background: #8B1A1A; border-color: #8B1A1A; color: #fff; }
+.c-qty { font-size: 14px; font-weight: 800; min-width: 16px; text-align: center; }
+
+/* ─── MINI RECO IN CART (shown when upsell is collapsed) ─── */
+.mini-reco {
+  border-top: 1px solid #F0EAE0;
+  padding: 14px;
+}
+.mini-reco-title { font-size: 13px; font-weight: 800; margin-bottom: 10px; }
+.mini-reco-list { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.mini-reco-list::-webkit-scrollbar { display: none; }
+
+.mr-card {
+  flex-shrink: 0;
+  width: 90px;
+  background: #FAF5EE;
+  border: 1.5px solid #EEE8DC;
+  border-radius: 14px;
+  padding: 10px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: border-color .2s;
+}
+.mr-card.added { border-color: #8B1A1A; background: #FEF5F5; }
+.mr-emoji { font-size: 26px; line-height: 1; }
+.mr-name { font-size: 10px; font-weight: 700; text-align: center; line-height: 1.3; }
+.mr-price { font-size: 11px; color: #aaa; font-weight: 600; }
+.mr-btn {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: #8B1A1A;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  transition: all .2s;
+  line-height: 1;
+}
+.mr-btn:hover { background: #6d1515; transform: scale(1.1); }
+.mr-btn.added { background: #2e9e59; }
+
+/* ─── CART FOOTER ─── */
+.cart-foot {
+  border-top: 1.5px solid #F0EAE0;
+  padding: 14px;
+  background: #fff;
+  flex-shrink: 0;
+}
+.cart-total { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.cart-total-label { font-size: 14px; font-weight: 700; color: #888; }
+.cart-total-val { font-size: 22px; font-weight: 900; }
+
+.checkout-btn {
+  width: 100%;
+  padding: 14px;
+  background: #8B1A1A;
+  color: #fff;
+  border: none;
+  border-radius: 14px;
+  font: 800 16px 'Nunito', sans-serif;
+  cursor: pointer;
+  transition: background .2s, transform .15s;
+}
+.checkout-btn:hover { background: #6d1515; transform: scale(1.01); }
+
+/* ─── MENU CATEGORIES ─── */
+.cats {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: 24px;
+  padding-bottom: 2px;
+}
+.cats::-webkit-scrollbar { display: none; }
+.cat {
+  flex-shrink: 0;
+  padding: 8px 18px;
+  border-radius: 20px;
+  border: 2px solid #E4DDD3;
+  background: #fff;
+  font: 700 14px 'Nunito', sans-serif;
+  color: #777;
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.cat.active, .cat:hover { background: #8B1A1A; border-color: #8B1A1A; color: #fff; }
+.section-title { font-size: 28px; font-weight: 900; margin-bottom: 20px; }
+
+/* ─── PRODUCT GRID ─── */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+
+.pcard {
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0,0,0,.06);
+  display: flex;
+  flex-direction: column;
+  transition: transform .2s, box-shadow .2s;
+}
+.pcard:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.1); }
+
+.pcard-img {
+  width: 100%;
+  aspect-ratio: 1;
+  background: linear-gradient(135deg, #F7E8D4, #EDD5B0);
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+  font-size: 64px;
+  line-height: 1;
+}
+.pcard-badge {
+  position: absolute; top: 10px; left: 10px;
+  background: #8B1A1A; color: #fff;
+  font-size: 8px; font-weight: 900; letter-spacing: .8px; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 16px;
+}
+.sparkle {
+  position: absolute; color: #FFE04A;
+  font-style: normal; pointer-events: none; line-height: 1;
+}
+
+.pcard-body { padding: 12px 14px 14px; flex: 1; display: flex; flex-direction: column; }
+.pcard-name { font-size: 13px; font-weight: 800; line-height: 1.3; margin-bottom: 5px; }
+.pcard-desc { font-size: 11px; color: #aaa; line-height: 1.4; flex: 1; margin-bottom: 12px; }
+.pcard-foot { display: flex; align-items: center; justify-content: space-between; }
+.pcard-weight { font-size: 11px; color: #bbb; }
+.add-btn {
+  display: flex; align-items: center; gap: 4px;
+  background: #8B1A1A; color: #fff;
+  border: none; border-radius: 18px; padding: 7px 14px;
+  font: 700 12px 'Nunito', sans-serif; cursor: pointer;
+  transition: background .15s;
+}
+.add-btn:hover { background: #6d1515; }
+
+/* ─── TOAST ─── */
+.toast {
+  position: fixed; bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: #1a1a1a; color: #fff;
+  padding: 11px 22px; border-radius: 22px;
+  font-size: 14px; font-weight: 700;
+  z-index: 999; opacity: 0;
+  transition: all .3s cubic-bezier(.4,0,.2,1);
+  pointer-events: none; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.green { background: #2D6A4F; }
+.toast.amber { background: #92600A; }
+
+/* ─── ANIMATIONS ─── */
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(.95); }
+  to   { opacity: 1; transform: scale(1); }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">Хинкалыч</div>
+  <div class="header-right">
+    <span>Доставка · Москва</span>
+    <span>⏱ 40–55 мин</span>
+  </div>
+</header>
+
+<div class="page" id="page">
+
+  <!-- ── MENU ── -->
+  <main class="menu-col">
+    <div class="cats">
+      <button class="cat active">Мини-мания</button>
+      <button class="cat">Хинкали</button>
+      <button class="cat">Закуски</button>
+      <button class="cat">Горячее</button>
+      <button class="cat">Салаты</button>
+      <button class="cat">Напитки</button>
+      <button class="cat">Соусы</button>
+      <button class="cat">Десерты</button>
+    </div>
+    <h2 class="section-title">Мини-мания</h2>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <!-- ── CART PANEL ── -->
+  <div class="cart-panel" id="cartPanel">
+
+    <!-- UPSELL COLUMN (hidden, slides in on expand) -->
+    <div class="upsell-col" id="upsellCol">
+      <div class="upsell-inner">
+
+        <div class="upsell-head">
+          <span class="upsell-head-title">Акции и рекомендации</span>
+          <!-- Arrow to collapse upsell block -->
+          <button class="collapse-btn" id="collapseBtn" title="Свернуть">›</button>
+        </div>
+
+        <div class="upsell-scroll">
+          <!-- Promo banner -->
+          <div class="promo-banner">
+            <div class="promo-emoji">🥟</div>
+            <div class="promo-text">
+              <h3>12 хинкали до дюжины</h3>
+              <p>каждое 12-ое хинкали — бесплатно!<br>Добавьте ещё и получите скидку</p>
+            </div>
+            <div class="promo-badge">Подробнее</div>
+          </div>
+
+          <!-- Recommendations grid -->
+          <div class="reco-section-title">С этим часто берут</div>
+          <div class="reco-grid" id="recoGrid"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CART COLUMN -->
+    <div class="cart-col">
+
+      <!-- TOP BAR with expand arrow -->
+      <div class="cart-col-head">
+        <!-- Arrow button at top of cart — expands upsell block -->
+        <button class="expand-btn" id="expandBtn" title="Раскрыть предложения">‹</button>
+        <span class="cart-col-title">Корзина</span>
+        <span class="cart-col-badge" id="cartBadge">3</span>
+      </div>
+
+      <div class="cart-scroll">
+
+        <!-- Gift progress -->
+        <div class="gift-bar" id="giftBar">
+          <div class="gift-bar-title" id="giftTitle">🎁 Добавьте ещё 140 ₽ — хинкали в подарок</div>
+          <div class="gift-bar-sub">при заказе от 1 500 ₽ &nbsp;<a href="#">Подробнее</a></div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+        <div class="gift-ok" id="giftOk">
+          <span style="font-size:24px">🎁</span>
+          <div>
+            <h4>Подарок добавлен!</h4>
+            <p>Хинкали с говядиной — бесплатно</p>
+          </div>
+          <span style="font-size:20px;color:#2e9e59">✓</span>
+        </div>
+
+        <!-- Cart items -->
+        <div class="cart-items" id="cartItems"></div>
+
+        <!-- Mini recommendations (visible when upsell is collapsed) -->
+        <div class="mini-reco" id="miniReco">
+          <div class="mini-reco-title">Добавьте к заказу</div>
+          <div class="mini-reco-list" id="miniRecoList"></div>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="cart-foot">
+        <div class="cart-total">
+          <span class="cart-total-label">Итого</span>
+          <span class="cart-total-val" id="totalVal">1 360 ₽</span>
+        </div>
+        <button class="checkout-btn">Оформить заказ</button>
+      </div>
+
+    </div><!-- /cart-col -->
+  </div><!-- /cart-panel -->
+
+</div><!-- /page -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+const THRESHOLD = 1500;
+
+const products = [
+  { id:1, name:'Мини-хинкали с говядиной в соусе демиглас',   desc:'10 мини-хинкали с говядиной в насыщенном мясном соусе демиглас. Украшается кинзой.',         weight:'420 г', price:455, e:'🥟' },
+  { id:2, name:'Мини-хинкали с курицей в грибном соусе',      desc:'10 мини-хинкали с курицей в нежном сливочно-грибном соусе с ароматом трюфельного масла.',   weight:'410 г', price:450, e:'🥟' },
+  { id:3, name:'Мини-хинкали с курицей в соусе блю чиз',      desc:'10 мини-хинкали с курицей в сливочном соусе с сыром горгонзола.',                            weight:'410 г', price:475, e:'🥟' },
+  { id:4, name:'Мини-хинкали с сыром сулугуни',               desc:'10 мини-хинкали с нежной начинкой из тянущегося сыра сулугуни.',                             weight:'400 г', price:430, e:'🥟' },
+  { id:5, name:'Мини-хинкали с картофелем и грибами',         desc:'10 мини-хинкали с картофельной начинкой и ароматными грибами.',                              weight:'415 г', price:420, e:'🥟' },
+  { id:6, name:'Хинкали-ассорти Мини',                        desc:'Набор мини-хинкали с разными начинками: говядина, курица, сыр сулугуни.',                   weight:'480 г', price:490, e:'🥟' },
+];
+
+let cart = [
+  { id:2, name:'Мини-хинкали с курицей в грибном соусе',    price:450, qty:1, e:'🥟' },
+  { id:1, name:'Мини-хинкали с говядиной в соусе демиглас', price:455, qty:2, e:'🥟' },
+];
+
+const recos = [
+  { id:101, name:'Соус Ткемали',     price:90,  e:'🫙' },
+  { id:102, name:'Лимонад Грушевый', price:160, e:'🍐' },
+  { id:103, name:'Лаваш',            price:80,  e:'🫓' },
+  { id:104, name:'Хачапури',         price:280, e:'🧀' },
+  { id:105, name:'Чай Грузинский',   price:120, e:'🍵' },
+  { id:106, name:'Мороженое',        price:150, e:'🍦' },
+];
+
+let addedRecos = new Set();
+let giftUnlocked = false;
+
+const fmt = n => n.toLocaleString('ru-RU') + ' ₽';
+
+function total() {
+  let s = cart.reduce((a, i) => a + i.price * i.qty, 0);
+  recos.forEach(r => { if (addedRecos.has(r.id)) s += r.price; });
+  return s;
+}
+
+function updateProgress() {
+  const t   = total();
+  const pct = Math.min(t / THRESHOLD * 100, 100);
+  const rem = THRESHOLD - t;
+
+  $('#progressFill').css('width', pct + '%');
+
+  if (t >= THRESHOLD) {
+    if (!giftUnlocked) {
+      giftUnlocked = true;
+      $('#giftBar').slideUp(200, () => $('#giftOk').addClass('show'));
+      if (!$('#giftItem').length) {
+        $('#cartItems').prepend(`
+          <div class="c-item gift" id="giftItem">
+            <div class="c-img">🎁</div>
+            <div class="c-info">
+              <span class="gift-tag">Подарок</span>
+              <div class="c-name">Хинкали с говядиной</div>
+              <div class="c-price">Бесплатно</div>
+            </div>
+          </div>`);
+      }
+      toast('🎁 Подарок добавлен в корзину!', 'green');
+    }
+  } else {
+    if (giftUnlocked) {
+      giftUnlocked = false;
+      $('#giftOk').removeClass('show');
+      $('#giftBar').slideDown(200);
+      $('#giftItem').fadeOut(200, function() { $(this).remove(); });
+      toast('⚠️ Подарок убран: сумма ниже порога', 'amber');
+    }
+    $('#giftTitle').text(`🎁 Добавьте ещё ${fmt(rem)} — хинкали в подарок`);
+  }
+
+  $('#totalVal').text(fmt(t));
+  const qty = cart.reduce((a, i) => a + i.qty, 0) + addedRecos.size;
+  $('#cartBadge').text(qty);
+}
+
+function renderCart() {
+  const $ci = $('#cartItems');
+  const gift = $('#giftItem').detach();
+  $ci.empty();
+  if (gift.length) $ci.append(gift);
+
+  cart.forEach(item => {
+    $ci.append(`
+      <div class="c-item" data-id="${item.id}">
+        <div class="c-img">${item.e}</div>
+        <div class="c-info">
+          <div class="c-name">${item.name}</div>
+          <div class="c-price">${fmt(item.price)} × ${item.qty} = ${fmt(item.price * item.qty)}</div>
+        </div>
+        <div class="c-ctrl">
+          <button class="c-btn" data-act="minus" data-id="${item.id}">−</button>
+          <span class="c-qty">${item.qty}</span>
+          <button class="c-btn" data-act="plus"  data-id="${item.id}">+</button>
+        </div>
+      </div>`);
+  });
+}
+
+function renderMiniReco() {
+  const $r = $('#miniRecoList');
+  $r.empty();
+  recos.forEach(r => {
+    const on = addedRecos.has(r.id);
+    $r.append(`
+      <div class="mr-card ${on ? 'added' : ''}">
+        <div class="mr-emoji">${r.e}</div>
+        <div class="mr-name">${r.name}</div>
+        <div class="mr-price">${fmt(r.price)}</div>
+        <button class="mr-btn ${on ? 'added' : ''}" data-id="${r.id}">${on ? '✓' : '+'}</button>
+      </div>`);
+  });
+}
+
+function renderRecoGrid() {
+  const $g = $('#recoGrid');
+  $g.empty();
+  recos.forEach(r => {
+    const on = addedRecos.has(r.id);
+    $g.append(`
+      <div class="rg-card ${on ? 'added' : ''}">
+        <div class="rg-img">${r.e}</div>
+        <div class="rg-body">
+          <div class="rg-name">${r.name}</div>
+          <div class="rg-foot">
+            <span class="rg-price">${fmt(r.price)}</span>
+            <button class="rg-add ${on ? 'added' : ''}" data-id="${r.id}">${on ? '✓' : '+'}</button>
+          </div>
+        </div>
+      </div>`);
+  });
+}
+
+function renderGrid() {
+  products.forEach(p => {
+    $('#grid').append(`
+      <div class="pcard">
+        <div class="pcard-img">
+          <span class="pcard-badge">Мини-мания</span>
+          <span>${p.e}</span>
+          <i class="sparkle" style="top:10px;right:14px;font-size:18px">✦</i>
+          <i class="sparkle" style="bottom:12px;left:10px;font-size:12px">✦</i>
+        </div>
+        <div class="pcard-body">
+          <div class="pcard-name">${p.name}</div>
+          <div class="pcard-desc">${p.desc}</div>
+          <div class="pcard-foot">
+            <span class="pcard-weight">${p.weight}</span>
+            <button class="add-btn">+ ${fmt(p.price)}</button>
+          </div>
+        </div>
+      </div>`);
+  });
+}
+
+let toastTimer;
+function toast(msg, cls) {
+  clearTimeout(toastTimer);
+  $('#toast').text(msg).removeClass('green amber').addClass(cls || '').addClass('show');
+  toastTimer = setTimeout(() => $('#toast').removeClass('show'), 3200);
+}
+
+// ─── EXPAND / COLLAPSE UPSELL ───
+function expandUpsell() {
+  $('#cartPanel').addClass('expanded');
+  $('#page').addClass('expanded');
+  // show mini-reco inside upsell grid, hide in cart
+  $('#miniReco').hide();
+}
+
+function collapseUpsell() {
+  $('#cartPanel').removeClass('expanded');
+  $('#page').removeClass('expanded');
+  $('#miniReco').show();
+  renderMiniReco();
+}
+
+$('#expandBtn').on('click', expandUpsell);
+$('#collapseBtn').on('click', collapseUpsell);
+
+// ─── CART ITEM CONTROLS ───
+$(document).on('click', '.c-btn', function() {
+  const id  = +$(this).data('id');
+  const act =  $(this).data('act');
+  const item = cart.find(i => i.id === id);
+  if (!item) return;
+  act === 'plus' ? item.qty++ : item.qty--;
+  if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+  renderCart();
+  updateProgress();
+});
+
+// ─── RECO ADD (both grid and mini) ───
+function toggleReco(id) {
+  const r = recos.find(x => x.id === id);
+  if (!r) return;
+  if (addedRecos.has(id)) {
+    addedRecos.delete(id);
+  } else {
+    addedRecos.add(id);
+    toast(`✓ ${r.name} добавлен`);
+  }
+  renderRecoGrid();
+  renderMiniReco();
+  updateProgress();
+}
+
+$(document).on('click', '.rg-add, .mr-btn', function() {
+  toggleReco(+$(this).data('id'));
+});
+
+// ─── CATEGORIES ───
+$('.cat').on('click', function() {
+  $('.cat').removeClass('active');
+  $(this).addClass('active');
+});
+
+// ─── INIT ───
+renderGrid();
+renderCart();
+renderMiniReco();
+renderRecoGrid();
+updateProgress();
+</script>
+</body>
+</html>
